@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>KM Log — theINmag</title>
+<meta name="description" content="Simple KM logbook for theINmag business travel tracking">
+<meta name="theme-color" content="#FF6B35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KM Log">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFF8F0;
+    --card: #FFFFFF;
+    --primary: #FF6B35;
+    --primary-light: #FFF0E8;
+    --primary-dark: #E5552A;
+    --accent: #2EC4B6;
+    --accent-light: #E8FAF8;
+    --text: #2D2A26;
+    --text-soft: #7A756E;
+    --border: #E8E2DA;
+    --danger: #E5554F;
+    --danger-light: #FFF0EF;
+    --shadow: 0 2px 12px rgba(45,42,38,0.08);
+    --shadow-lg: 0 8px 30px rgba(45,42,38,0.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Fredoka', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    padding-bottom: 100px;
+    overflow-x: hidden;
+  }
+
+  /* === HEADER === */
+  .header {
+    background: var(--primary);
+    color: white;
+    padding: 20px 20px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -30px;
+    width: 120px; height: 120px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: -5%; right: -5%;
+    height: 40px;
+    background: var(--bg);
+    border-radius: 50% 50% 0 0;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .logo {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .logo span { opacity: 0.7; font-weight: 400; font-size: 14px; margin-left: 6px; }
+  .header-stats {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(10px);
+    border-radius: 30px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-pill .num { font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+
+  /* === TABS === */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 20px 0;
+    margin-top: -6px;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 8px;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    border: none;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--border);
+    color: var(--text-soft);
+  }
+  .tab.active {
+    background: var(--card);
+    color: var(--primary);
+    box-shadow: var(--shadow);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* === MAIN CONTENT === */
+  .content { padding: 0 20px; }
+  .panel {
+    display: none;
+    animation: fadeUp 0.3s ease;
+  }
+  .panel.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === FORM === */
+  .form-card {
+    background: var(--card);
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: 24px 20px;
+    box-shadow: var(--shadow);
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .form-row.full { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    padding: 12px 14px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+  .form-group select {
+    font-family: 'Fredoka', sans-serif;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237A756E' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  .form-group textarea {
+    font-family: 'Fredoka', sans-serif;
+    resize: none;
+    height: 50px;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+  }
+  .km-display {
+    background: var(--accent-light);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--accent);
+    text-align: center;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .km-display.empty { color: var(--border); font-size: 14px; }
+
+  .btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 8px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 14px rgba(255,107,53,0.35);
+  }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-primary:disabled {
+    background: var(--border);
+    color: var(--text-soft);
+    box-shadow: none;
+    cursor: default;
+  }
+
+  /* === TRIP LOG LIST === */
+  .log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 0 12px;
+  }
+  .log-header h2 { font-size: 18px; font-weight: 700; }
+  .sort-btn {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-soft);
+    cursor: pointer;
+  }
+
+  .trip-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.3s ease;
+  }
+  .trip-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 5px;
+  }
+  .trip-card.business::before { background: var(--primary); }
+  .trip-card.personal::before { background: var(--border); }
+
+  .trip-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+  .trip-date {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-soft);
+  }
+  .trip-km {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--primary);
+  }
+  .trip-km span { font-size: 12px; color: var(--text-soft); }
+  .trip-route {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .trip-purpose {
+    font-size: 13px;
+    color: var(--text-soft);
+    line-height: 1.4;
+  }
+  .trip-odo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-soft);
+    margin-top: 6px;
+    opacity: 0.7;
+  }
+  .trip-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .trip-action-btn {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .trip-action-btn.edit { background: var(--primary-light); color: var(--primary); }
+  .trip-action-btn.delete { background: var(--danger-light); color: var(--danger); }
+
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--text-soft);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; line-height: 1.5; }
+
+  /* === EXPORT PANEL === */
+  .export-card {
+    background: var(--card);
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: 24px 20px;
+    box-shadow: var(--shadow);
+  }
+  .export-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .export-option:hover, .export-option:active { border-color: var(--primary); background: var(--primary-light); }
+  .export-icon { font-size: 28px; }
+  .export-info h3 { font-size: 15px; font-weight: 700; }
+  .export-info p { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
+
+  .fy-select {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .fy-chip {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 2px solid var(--border);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-soft);
+    transition: all 0.2s;
+  }
+  .fy-chip.active {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+
+  /* === TOAST === */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--text);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 999;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* === CONFIRM DIALOG === */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(45,42,38,0.4);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .dialog {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 380px;
+    animation: fadeUp 0.3s ease;
+  }
+  .dialog h3 { font-size: 18px; margin-bottom: 8px; }
+  .dialog p { font-size: 14px; color: var(--text-soft); margin-bottom: 20px; line-height: 1.5; }
+  .dialog-btns { display: flex; gap: 10px; }
+  .dialog-btns .btn { margin: 0; flex: 1; padding: 14px; font-size: 15px; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-outline {
+    background: transparent;
+    border: 2px solid var(--border);
+    color: var(--text-soft);
+  }
+
+  /* === INSTALL BANNER === */
+  .install-banner {
+    display: none;
+    background: linear-gradient(135deg, var(--accent), #1a9e92);
+    color: white;
+    padding: 14px 20px;
+    margin: 12px 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+    align-items: center;
+    gap: 12px;
+    animation: fadeUp 0.4s ease;
+    box-shadow: 0 4px 16px rgba(46,196,182,0.3);
+  }
+  .install-banner.show { display: flex; }
+  .install-banner .install-text { flex: 1; }
+  .install-banner .install-text h3 { font-size: 15px; font-weight: 700; }
+  .install-banner .install-text p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+  .install-banner .install-icon { font-size: 28px; }
+  .install-dismiss {
+    background: none; border: none; color: white; opacity: 0.7;
+    font-size: 20px; cursor: pointer; padding: 4px;
+  }
+
+  @media (min-width: 500px) {
+    body { max-width: 480px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">🚗 KM Log <span>theINmag</span></div>
+    <div id="fyBadge" class="stat-pill" style="font-size:11px;"></div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill">📍 <span class="num" id="totalTrips">0</span> trips</div>
+    <div class="stat-pill">🛣️ <span class="num" id="totalKm">0</span> km</div>
+    <div class="stat-pill">💼 <span class="num" id="bizPercent">0</span>% biz</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="log">➕ Log</button>
+  <button class="tab" data-tab="trips">📋 Trips</button>
+  <button class="tab" data-tab="export">📤 Export</button>
+</div>
+
+<div class="content">
+  <!-- INSTALL BANNER -->
+  <div class="install-banner" id="installBanner">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <h3>Install KM Log</h3>
+      <p>Add to home screen for quick access</p>
+    </div>
+    <button class="install-dismiss" id="installDismiss">✕</button>
+  </div>
+
+  <!-- LOG TRIP -->
+  <div class="panel active" id="panelLog">
+    <div class="form-card">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="tripDate">
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="tripType">
+            <option value="business">💼 Business</option>
+            <option value="personal">🏠 Personal</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Odo (km)</label>
+          <input type="number" id="odoStart" placeholder="e.g. 45230" inputmode="numeric">
+        </div>
+        <div class="form-group">
+          <label>End Odo (km)</label>
+          <input type="number" id="odoEnd" placeholder="e.g. 45280" inputmode="numeric">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Distance</label>
+          <div class="km-display empty" id="kmDisplay">Enter odo readings</div>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>From → To</label>
+          <input type="text" id="tripRoute" placeholder="e.g. Home → Newsagent, Bondi" style="font-family:'Fredoka',sans-serif;">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label>Purpose / Notes</label>
+          <textarea id="tripPurpose" placeholder="e.g. Magazine delivery to stockist"></textarea>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="saveBtn" disabled>Save Trip 🚀</button>
+    </div>
+  </div>
+
+  <!-- TRIPS LIST -->
+  <div class="panel" id="panelTrips">
+    <div class="log-header">
+      <h2>Trip History</h2>
+      <button class="sort-btn" id="sortBtn">Newest first ↓</button>
+    </div>
+    <div id="tripList"></div>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="panel" id="panelExport">
+    <div class="export-card">
+      <p style="font-size:13px; color:var(--text-soft); margin-bottom:16px;">Filter by financial year:</p>
+      <div class="fy-select" id="fyChips"></div>
+
+      <div class="export-option" id="exportCSV">
+        <div class="export-icon">📊</div>
+        <div class="export-info">
+          <h3>Export CSV</h3>
+          <p>Perfect for accountants — opens in Excel/Sheets</p>
+        </div>
+      </div>
+      <div class="export-option" id="exportJSON">
+        <div class="export-icon">💾</div>
+        <div class="export-info">
+          <h3>Backup JSON</h3>
+          <p>Full data backup you can re-import later</p>
+        </div>
+      </div>
+      <div class="export-option" id="importJSON">
+        <div class="export-icon">📥</div>
+        <div class="export-info">
+          <h3>Import Backup</h3>
+          <p>Restore from a previous JSON backup</p>
+        </div>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none;">
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="dialog">
+    <h3 id="dialogTitle">Delete trip?</h3>
+    <p id="dialogMsg">This can't be undone.</p>
+    <div class="dialog-btns">
+      <button class="btn btn-outline" id="dialogCancel">Cancel</button>
+      <button class="btn btn-danger" id="dialogConfirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === SERVICE WORKER REGISTRATION ===
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(() => {
+      console.log('Service Worker registered');
+    }).catch(err => console.log('SW registration failed:', err));
+  }
+
+  // === PWA INSTALL PROMPT ===
+  let deferredPrompt;
+  const installBanner = document.getElementById('installBanner');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBanner.classList.add('show');
+  });
+
+  installBanner.addEventListener('click', async (e) => {
+    if (e.target.id === 'installDismiss') {
+      installBanner.classList.remove('show');
+      return;
+    }
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const result = await deferredPrompt.userChoice;
+      if (result.outcome === 'accepted') {
+        showToast('App installed! 🎉');
+      }
+      deferredPrompt = null;
+      installBanner.classList.remove('show');
+    }
+  });
+
+  document.getElementById('installDismiss').addEventListener('click', (e) => {
+    e.stopPropagation();
+    installBanner.classList.remove('show');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installBanner.classList.remove('show');
+    deferredPrompt = null;
+  });
+
+  // === DATA ===
+  const STORAGE_KEY = 'inmag_km_logbook';
+  let trips = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let sortNewest = true;
+  let editingId = null;
+  let selectedFY = 'all';
+  let pendingDeleteId = null;
+
+  const $ = id => document.getElementById(id);
+  const tripDate = $('tripDate');
+  const tripType = $('tripType');
+  const odoStart = $('odoStart');
+  const odoEnd = $('odoEnd');
+  const kmDisplay = $('kmDisplay');
+  const tripRoute = $('tripRoute');
+  const tripPurpose = $('tripPurpose');
+  const saveBtn = $('saveBtn');
+  const tripList = $('tripList');
+  const toast = $('toast');
+
+  tripDate.value = new Date().toISOString().split('T')[0];
+
+  function autoFillOdo() {
+    if (trips.length > 0 && !editingId) {
+      const sorted = [...trips].sort((a, b) => new Date(b.date) - new Date(a.date) || b.created - a.created);
+      odoStart.value = sorted[0].odoEnd;
+    }
+  }
+  autoFillOdo();
+
+  // === TABS ===
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      $('panel' + tab.dataset.tab.charAt(0).toUpperCase() + tab.dataset.tab.slice(1)).classList.add('active');
+      if (tab.dataset.tab === 'trips') renderTrips();
+      if (tab.dataset.tab === 'export') renderFYChips();
+    });
+  });
+
+  // === KM CALC ===
+  function calcKm() {
+    const s = parseFloat(odoStart.value);
+    const e = parseFloat(odoEnd.value);
+    if (!isNaN(s) && !isNaN(e) && e > s) {
+      kmDisplay.textContent = (e - s).toFixed(1) + ' km';
+      kmDisplay.classList.remove('empty');
+      saveBtn.disabled = false;
+    } else {
+      kmDisplay.textContent = e <= s && !isNaN(e) ? 'End must be > start' : 'Enter odo readings';
+      kmDisplay.classList.add('empty');
+      saveBtn.disabled = true;
+    }
+  }
+  odoStart.addEventListener('input', calcKm);
+  odoEnd.addEventListener('input', calcKm);
+
+  // === SAVE ===
+  saveBtn.addEventListener('click', () => {
+    const trip = {
+      id: editingId || Date.now(),
+      date: tripDate.value,
+      type: tripType.value,
+      odoStart: parseFloat(odoStart.value),
+      odoEnd: parseFloat(odoEnd.value),
+      km: parseFloat((parseFloat(odoEnd.value) - parseFloat(odoStart.value)).toFixed(1)),
+      route: tripRoute.value.trim(),
+      purpose: tripPurpose.value.trim(),
+      created: editingId ? trips.find(t => t.id === editingId)?.created || Date.now() : Date.now(),
+      modified: Date.now()
+    };
+
+    if (editingId) {
+      trips = trips.map(t => t.id === editingId ? trip : t);
+      editingId = null;
+      showToast('Trip updated ✏️');
+    } else {
+      trips.push(trip);
+      showToast('Trip logged! 🎉');
+    }
+    save();
+    resetForm();
+    updateStats();
+  });
+
+  function resetForm() {
+    tripDate.value = new Date().toISOString().split('T')[0];
+    tripType.value = 'business';
+    odoStart.value = '';
+    odoEnd.value = '';
+    tripRoute.value = '';
+    tripPurpose.value = '';
+    kmDisplay.textContent = 'Enter odo readings';
+    kmDisplay.classList.add('empty');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Save Trip 🚀';
+    autoFillOdo();
+  }
+
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(trips)); }
+
+  // === STATS ===
+  function updateStats() {
+    const biz = trips.filter(t => t.type === 'business');
+    $('totalTrips').textContent = trips.length;
+    $('totalKm').textContent = trips.reduce((s, t) => s + t.km, 0).toLocaleString('en-AU', { maximumFractionDigits: 0 });
+    $('bizPercent').textContent = trips.length ? Math.round((biz.length / trips.length) * 100) : 0;
+    const now = new Date();
+    const fyStart = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+    $('fyBadge').textContent = `FY${fyStart}/${(fyStart + 1).toString().slice(-2)}`;
+  }
+  updateStats();
+
+  // === RENDER TRIPS ===
+  function renderTrips() {
+    const sorted = [...trips].sort((a, b) => {
+      const d = new Date(b.date) - new Date(a.date);
+      return sortNewest ? d || b.created - a.created : -d || a.created - b.created;
+    });
+    if (sorted.length === 0) {
+      tripList.innerHTML = `<div class="empty-state"><div class="icon">🗺️</div><p>No trips yet!<br>Log your first trip to get started.</p></div>`;
+      return;
+    }
+    tripList.innerHTML = sorted.map(t => `
+      <div class="trip-card ${t.type}">
+        <div class="trip-top">
+          <div class="trip-date">${formatDate(t.date)} · ${t.type === 'business' ? '💼 Biz' : '🏠 Personal'}</div>
+          <div class="trip-km">${t.km}<span> km</span></div>
+        </div>
+        ${t.route ? `<div class="trip-route">${esc(t.route)}</div>` : ''}
+        ${t.purpose ? `<div class="trip-purpose">${esc(t.purpose)}</div>` : ''}
+        <div class="trip-odo">ODO: ${t.odoStart.toLocaleString()} → ${t.odoEnd.toLocaleString()}</div>
+        <div class="trip-actions">
+          <button class="trip-action-btn edit" onclick="editTrip(${t.id})">✏️ Edit</button>
+          <button class="trip-action-btn delete" onclick="confirmDelete(${t.id})">🗑️ Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function formatDate(d) {
+    return new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+  $('sortBtn').addEventListener('click', () => {
+    sortNewest = !sortNewest;
+    $('sortBtn').textContent = sortNewest ? 'Newest first ↓' : 'Oldest first ↑';
+    renderTrips();
+  });
+
+  window.editTrip = function(id) {
+    const t = trips.find(tr => tr.id === id);
+    if (!t) return;
+    editingId = id;
+    tripDate.value = t.date;
+    tripType.value = t.type;
+    odoStart.value = t.odoStart;
+    odoEnd.value = t.odoEnd;
+    tripRoute.value = t.route;
+    tripPurpose.value = t.purpose;
+    calcKm();
+    saveBtn.textContent = 'Update Trip ✏️';
+    document.querySelectorAll('.tab')[0].click();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.confirmDelete = function(id) {
+    pendingDeleteId = id;
+    const t = trips.find(tr => tr.id === id);
+    $('dialogTitle').textContent = 'Delete this trip?';
+    $('dialogMsg').textContent = `${formatDate(t.date)} — ${t.km} km ${t.route ? '(' + t.route + ')' : ''}`;
+    $('overlay').classList.add('show');
+  };
+
+  $('dialogCancel').addEventListener('click', () => { $('overlay').classList.remove('show'); pendingDeleteId = null; });
+  $('dialogConfirm').addEventListener('click', () => {
+    if (pendingDeleteId !== null) {
+      trips = trips.filter(t => t.id !== pendingDeleteId);
+      save(); updateStats(); renderTrips();
+      showToast('Trip deleted 🗑️');
+      pendingDeleteId = null;
+    }
+    $('overlay').classList.remove('show');
+  });
+  $('overlay').addEventListener('click', (e) => { if (e.target === $('overlay')) { $('overlay').classList.remove('show'); pendingDeleteId = null; } });
+
+  // === EXPORT ===
+  function getFY(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
+  }
+
+  function renderFYChips() {
+    const years = [...new Set(trips.map(t => getFY(t.date)))].sort().reverse();
+    const chips = [{ val: 'all', label: 'All time' }];
+    years.forEach(y => chips.push({ val: y, label: `FY${y}/${(y + 1).toString().slice(-2)}` }));
+    $('fyChips').innerHTML = chips.map(c =>
+      `<button class="fy-chip ${selectedFY == c.val ? 'active' : ''}" data-fy="${c.val}">${c.label}</button>`
+    ).join('');
+    $('fyChips').querySelectorAll('.fy-chip').forEach(chip => {
+      chip.addEventListener('click', () => { selectedFY = chip.dataset.fy; renderFYChips(); });
+    });
+  }
+
+  function getFilteredTrips() {
+    if (selectedFY === 'all') return [...trips];
+    const fy = parseInt(selectedFY);
+    return trips.filter(t => getFY(t.date) === fy);
+  }
+
+  $('exportCSV').addEventListener('click', () => {
+    const data = getFilteredTrips().sort((a, b) => new Date(a.date) - new Date(b.date));
+    if (data.length === 0) { showToast('No trips to export 🤷'); return; }
+    const headers = ['Date','Type','Odometer Start (km)','Odometer End (km)','Distance (km)','From / To','Business Purpose / Notes','Financial Year'];
+    const rows = data.map(t => [
+      t.date,
+      t.type.charAt(0).toUpperCase() + t.type.slice(1),
+      t.odoStart, t.odoEnd, t.km,
+      `"${(t.route || '').replace(/"/g, '""')}"`,
+      `"${(t.purpose || '').replace(/"/g, '""')}"`,
+      `FY${getFY(t.date)}/${(getFY(t.date) + 1).toString().slice(-2)}`
+    ]);
+    const bizTrips = data.filter(t => t.type === 'business');
+    const persTrips = data.filter(t => t.type === 'personal');
+    const totalKm = data.reduce((s, t) => s + t.km, 0);
+    const bizKm = bizTrips.reduce((s, t) => s + t.km, 0);
+    rows.push([]);
+    rows.push(['SUMMARY']);
+    rows.push(['Total trips', data.length]);
+    rows.push(['Total km','','','', totalKm]);
+    rows.push(['Business trips', bizTrips.length,'','', bizKm]);
+    rows.push(['Personal trips', persTrips.length,'','', persTrips.reduce((s, t) => s + t.km, 0)]);
+    rows.push(['Business use %','','','', (totalKm > 0 ? ((bizKm / totalKm) * 100).toFixed(1) + '%' : 'N/A')]);
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    download(csv, `theINmag_km_logbook_${selectedFY === 'all' ? 'all' : 'FY' + selectedFY}.csv`, 'text/csv');
+    showToast('CSV exported! 📊');
+  });
+
+  $('exportJSON').addEventListener('click', () => {
+    const data = getFilteredTrips();
+    if (data.length === 0) { showToast('No trips to export 🤷'); return; }
+    download(JSON.stringify(data, null, 2), `theINmag_km_backup_${new Date().toISOString().split('T')[0]}.json`, 'application/json');
+    showToast('Backup saved! 💾');
+  });
+
+  $('importJSON').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const imported = JSON.parse(ev.target.result);
+        if (!Array.isArray(imported)) throw new Error();
+        const existingIds = new Set(trips.map(t => t.id));
+        let added = 0;
+        imported.forEach(t => { if (!existingIds.has(t.id)) { trips.push(t); added++; } });
+        save(); updateStats();
+        showToast(`Imported ${added} new trip${added !== 1 ? 's' : ''} 📥`);
+      } catch { showToast('Invalid backup file ❌'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  function download(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
